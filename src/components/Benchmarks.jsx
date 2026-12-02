@@ -1,4 +1,4 @@
-import { ArrowRight, Route, MapPin, Building2 } from "lucide-react";
+import { Route, MapPin, Building2 } from "lucide-react";
 import { Button } from "./ui.jsx";
 import control from "../examples/edge_closure_detour.json";
 import easy from "../examples/easy_morning_s11.json";
@@ -9,29 +9,27 @@ const cases = [
     input: control,
     title: "Road closure",
     icon: Route,
-    note: "Two roads close at 1 min. Routes update automatically.",
+    note: "Roads close after 1 minute. Relay updates the routes.",
     expected: "Expected: 8.0 min · 4.9 km",
   },
   {
     input: easy,
     title: "Easy route",
     icon: MapPin,
-    note: "A small case with seven zones and one scheduled road closure.",
+    note: "One road closure.",
   },
   {
     input: hard,
     title: "Large city",
     icon: Building2,
-    note: "A larger case with 52 zones, five vans and two scheduled closures.",
+    note: "Two road closures.",
   },
 ];
 
 export default function Benchmarks({ busy, onOpen }) {
   return (
     <div className="content-page benchmarks-page">
-      <p className="benchmarks-intro">
-        Open a shared case, then press Start simulation. Each case starts paused.
-      </p>
+      <p className="benchmarks-intro">Choose a case, then press Start simulation.</p>
       <div className="benchmark-cards">
         {cases.map(({ input, title, icon: Icon, note, expected }) => (
           <article className="benchmark-card" key={input.id}>
@@ -46,19 +44,14 @@ export default function Benchmarks({ busy, onOpen }) {
             </p>
             <p className="benchmark-card-note">{note}</p>
             {expected && <p className="benchmark-expected">{expected}</p>}
-            <Button
-              variant="primary"
-              icon={ArrowRight}
-              disabled={busy}
-              onClick={() => onOpen(input)}
-            >
+            <Button variant="primary" disabled={busy} onClick={() => onOpen(input)}>
               Open case
             </Button>
           </article>
         ))}
       </div>
       <p className="benchmarks-footer">
-        Have another case? Import a JSON or ZIP file in Scenario setup.
+        Import other JSON or ZIP cases in Scenario setup.
       </p>
     </div>
   );
