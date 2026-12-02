@@ -1,57 +1,46 @@
 # Verification and limits
 
-The check commands are in the README. Results are generated locally in `reports/`; browser screenshots are generated in `docs/screenshots/`.
-
-## Browser tests
-
-Install the test browser once, then build and test the app:
+## Main checks
 
 ```sh
-npx playwright install chromium
-npm run build
-npm run test:browser
-```
-
-The test starts and stops its own local preview on port 4173. It checks the main workflows at five screen widths. GitHub Actions runs the checks automatically after a push or pull request.
-
-## External benchmark ZIPs
-
-```sh
-npm run benchmark:zip -- /path/to/benchmarks.zip
-```
-
-Replace the example path with your ZIP file. An optional second argument selects the output folder; the default is `reports/imported/`. The ZIP can contain native Relay scenarios or portable v1 station/truck cases. Scripts inside the ZIP are never executed.
-
-## Other useful commands
-
-```sh
-npm run build
-npm run preview
+npm ci
 npm run format:check
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+npm run test:browser:v2
+npm run benchmark
+npm run audit:requirements
 ```
 
-The first two commands build and serve the production version. The last checks code formatting; `npm run format` applies formatting.
+The browser checks start and stop their own local server. They cover the main city workflows at five screen widths. The v2 check covers the three cases in the Benchmarks menu, raw JSON import, an automatic road closure, live replanning, exact control-case metrics, full-mission benchmark export, reset and invalid input. To add the full ZIP case picker and a 52-station browser case, set `RELAY_V2_ARCHIVE` to the shared ZIP path when running `npm run test:browser:v2`.
 
-On macOS, after building, `Launch Relay.command` can open the app using Python 3.10 or newer. Keep its terminal open. Opening `dist/index.html` directly does not work because the planner needs an HTTP server.
+## Shared v2 checks
 
-## Coverage and limits
+```sh
+npm run benchmark:v2 -- /path/to/benchmarks_v2.zip
+npm run benchmark:v2:evaluate -- reports/benchmark-v2
+```
 
-The requirements audit covers:
+Replace the example ZIP path. The batch runner uses three searches of 650 iterations and seed 14, as in the app. Four workers process cases in parallel. The manifest checksums are checked before planning. Scripts inside the archive are never executed.
 
-- 3 presets, 4 time slots, 6 scooter totals, 4 van counts and 3 traffic levels: 864 combinations.
-- 60 missions with repeated road closures and reopenings.
-- 75,600 path comparisons with an independent Floyd–Warshall calculation.
+On 3 December 2026, all 1,000 cases had complete valid routes within their deadlines. This includes all 330 hard cases with 52 stations. The supplied evaluator independently replayed every explicit path and agreed with Relay's distance, finish time and vehicle-time values. The two result files are `results.csv` and `evaluation.csv` in the report folder. Small saved results are also in `docs/benchmarks/`.
 
-The last audit of the planner found valid completed redistributions in all 864 built-in combinations. 851 finished within the selected period; 13 were late. They were hard morning cases with road closures and small fleets. The app warns about lateness. These cases have not been proved impossible.
+Playback stops at each scheduled closure and replans from the real state. A road is not closed early because it appears in a future event. The exported solution records roads and stops across all replans. Static evaluator replay confirms legality; the separate browser test demonstrates the live response.
 
-The six city benchmarks use three random seeds each. The portable external benchmark model differs from the city model and must be reported separately.
+## Other test sets
 
-Known limits:
+All 18 runs in the six built-in city benchmarks finish on time. The wider built-in check covers 864 combinations. All complete the redistribution; 852 meet the deadline and 12 are late. Those synthetic city cases use different roads and handling times from v2. They are not failures in the 1,000-case shared v2 result.
 
-- Simulated annealing does not guarantee a global minimum for fleet assignment or stop order.
-- Traffic is fixed within a run, rather than updated from a live feed.
-- The city is synthetic, not a real street network.
-- After replanning, exports contain the current remaining plan and cumulative mission metrics, not a full telemetry history.
-- Browser checks use Chromium; other browsers have not been covered by the automated suite.
+The 60 incident missions and 75,600 independent path comparisons also pass. Historical portable v1 results remain separate: 1,000 valid, 386 complete and 614 partial. V1 uses different rules and does not test the current graph task.
 
-Team details, contributions, the final presentation and the required GitLab link are separate submission tasks. They are not generated by the app.
+## Limits
+
+- The fleet search is a heuristic. It does not prove a global minimum.
+- Traffic uses fixed weights within a selected period, not a live feed.
+- Maps and demand are synthetic.
+- Automated browser checks use Chromium.
+- A full pass of the published inputs does not guarantee a pass for every new input.
+
+The original five-part import manifest is historical. Later updates are normal source changes and need not match its old hashes.

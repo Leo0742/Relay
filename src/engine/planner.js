@@ -1,4 +1,4 @@
-import { validateScenario, SLOTS } from "./scenario.js";
+import { validateScenario, SLOTS, handlingTime } from "./scenario.js";
 import { graphIndex, shortestPath, edgeTime } from "./graph.js";
 export function random(seed) {
   let x = seed >>> 0;
@@ -25,7 +25,14 @@ function better(a, b) {
   }
   return a.makespan < b.makespan - 1e-8;
 }
-function decoder(s, priorities, ties, path, consolidatePickups = false) {
+function decoder(
+  s,
+  priorities,
+  ties,
+  path,
+  consolidatePickups = false,
+  fullTrips = false,
+) {
   const inventory = s.zones.map((z) => z.stock);
   const routes = s.vans.map((v) => ({
     vanId: v.id,
@@ -41,21 +48,30 @@ function decoder(s, priorities, ties, path, consolidatePickups = false) {
     minutes: v.availableAt ?? 0,
     maxLoad: v.load,
   }));
+  const filling = fullTrips ? routes.map((r) => r.load === 0) : null;
   const target = s.zones.map((z) => z.target);
   let attempts = 0;
   while (attempts++ < 2000) {
     let choice = null;
     for (let vi = 0; vi < routes.length; vi++) {
       const v = routes[vi];
+      if (s.vans[vi].retired) continue;
       for (let zi = 0; zi < s.zones.length; zi++) {
         const delta = inventory[zi] - target[zi];
         const pickup = delta > 0;
+        if (fullTrips) {
+          if (filling[vi] && (v.load >= 10 || !inventory.some((n, i) => n > target[i])))
+            filling[vi] = false;
+          if (!filling[vi] && v.load === 0) filling[vi] = true;
+        }
         if (
-          consolidatePickups
-            ? delta === 0 || (pickup ? v.load >= 10 : v.load === 0)
-            : v.load > 0
-              ? delta >= 0
-              : delta <= 0
+          fullTrips
+            ? delta === 0 || pickup !== filling[vi]
+            : consolidatePickups
+              ? delta === 0 || (pickup ? v.load >= 10 : v.load === 0)
+              : v.load > 0
+                ? delta >= 0
+                : delta <= 0
         ) {
           continue;
         }
@@ -64,9 +80,11 @@ function decoder(s, priorities, ties, path, consolidatePickups = false) {
         if (!p) {
           continue;
         }
-        const rank =
-          ((p.km + 0.12) * priorities[zi]) / Math.sqrt(amount) +
-          v.minutes * 0.035 * ties[vi];
+        const rank = fullTrips
+          ? ((p.minutes + handlingTime(s, amount)) * priorities[zi]) / Math.sqrt(amount) +
+            v.minutes * ties[vi]
+          : ((p.km + 0.12) * priorities[zi]) / Math.sqrt(amount) +
+            v.minutes * 0.035 * ties[vi];
         if (!choice || rank < choice.rank) {
           choice = { vi, zi, p, amount, rank, pickup };
         }
@@ -82,7 +100,7 @@ function decoder(s, priorities, ties, path, consolidatePickups = false) {
     v.load += signed;
     v.maxLoad = Math.max(v.maxLoad, v.load);
     v.km += p.km;
-    const service = 0.25 + 0.12 * amount;
+    const service = handlingTime(s, amount);
     const arrival = v.minutes + p.minutes;
     v.minutes = arrival + service;
     v.node = s.zones[zi].node;
@@ -102,6 +120,42 @@ function decoder(s, priorities, ties, path, consolidatePickups = false) {
     if (inventory.every((x, i) => x === target[i]) && routes.every((r) => r.load === 0)) {
       break;
     }
+  }
+  // A van already on a road must finish that road, even if its work was reassigned.
+  if (s.benchmark) {
+    routes.forEach((v, vi) => {
+      if (
+        v.stops.length ||
+        v.load ||
+        !(s.vans[vi].pendingKm > 0 || s.vans[vi].needsParking)
+      )
+        return;
+      let nearest = null;
+      s.zones.forEach((zone, zi) => {
+        const p = path(v.node, zone.node);
+        if (p && (!nearest || p.km < nearest.p.km)) nearest = { zone, zi, p };
+      });
+      if (!nearest) return;
+      const { zone, zi, p } = nearest;
+      const arrival = v.minutes + p.minutes;
+      v.stops.push({
+        zoneId: zone.id,
+        zoneIndex: zi,
+        name: zone.name,
+        node: zone.node,
+        action: "dropoff",
+        quantity: 0,
+        parking: true,
+        load: 0,
+        path: p,
+        arrival,
+        departure: arrival,
+        service: 0,
+      });
+      v.node = zone.node;
+      v.km += p.km;
+      v.minutes = arrival;
+    });
   }
   const unresolved =
     inventory.reduce((a, n, i) => a + Math.abs(n - target[i]), 0) +
@@ -134,10 +188,17 @@ function decoder(s, priorities, ties, path, consolidatePickups = false) {
   };
 }
 // Try another search using the fastest paths.
-function fastestRestart(s, path, iterations, seed, consolidatePickups = false) {
+function fastestRestart(
+  s,
+  path,
+  iterations,
+  seed,
+  consolidatePickups = false,
+  fullTrips = false,
+) {
   let priorities = s.zones.map(() => 1);
   let ties = s.vans.map(() => 1);
-  let current = decoder(s, priorities, ties, path, consolidatePickups);
+  let current = decoder(s, priorities, ties, path, consolidatePickups, fullTrips);
   let best = current;
   const rand = random(seed);
   for (let i = 0; i < iterations; i++) {
@@ -150,7 +211,7 @@ function fastestRestart(s, path, iterations, seed, consolidatePickups = false) {
       const j = Math.floor(rand() * nextT.length);
       nextT[j] = Math.max(0.15, Math.min(5, nextT[j] * Math.exp((rand() - 0.5) * 1.4)));
     }
-    const candidate = decoder(s, nextP, nextT, path, consolidatePickups);
+    const candidate = decoder(s, nextP, nextT, path, consolidatePickups, fullTrips);
     // Accept some worse moves early to avoid getting stuck.
     const temperature = 1.8 * Math.pow(0.015, i / Math.max(iterations, 1));
     if (
@@ -247,6 +308,23 @@ export function optimize(s, { iterations = 450, seed = 14, baselineOnly = false 
       history.push({ iteration: count * 3, km: best.totalKm });
     }
   }
+  // Shared v2 and already-on-time city missions keep their exact existing search.
+  let recoveryRestarts = 0;
+  if (count && !s.benchmark && !best.onTime) {
+    const recovered = fastestRestart(
+      s,
+      path(PATH_WEIGHTS.length - 1),
+      count,
+      seed,
+      false,
+      true,
+    );
+    recoveryRestarts++;
+    if (better(recovered, best)) {
+      best = recovered;
+      history.push({ iteration: count * 4, km: best.totalKm });
+    }
+  }
   return {
     ...best,
     baselineKm: baseline.totalKm,
@@ -258,8 +336,8 @@ export function optimize(s, { iterations = 450, seed = 14, baselineOnly = false 
       : 0,
     computeMs: performance.now() - started,
     iterations: count,
-    restarts: count ? 3 : 0,
-    totalIterations: count * 3,
+    restarts: count ? 3 + recoveryRestarts : 0,
+    totalIterations: count * (3 + recoveryRestarts),
     seed,
     history,
     algorithm: "A* + simulated annealing",
@@ -308,7 +386,10 @@ export function validatePlan(s, p) {
           !e ||
           closed.has(seg.id) ||
           seg.from !== at ||
-          !((e.a === seg.from && e.b === seg.to) || (e.b === seg.from && e.a === seg.to))
+          !(
+            (e.a === seg.from && e.b === seg.to) ||
+            (!e.directed && e.b === seg.from && e.a === seg.to)
+          )
         ) {
           errors.push("Invalid or blocked path.");
           break;
@@ -326,7 +407,7 @@ export function validatePlan(s, p) {
       if (at !== stop.node || stop.node !== s.zones[zi].node) {
         errors.push("Path does not reach its zone.");
       }
-      const service = 0.25 + 0.12 * stop.quantity;
+      const service = stop.parking ? 0 : handlingTime(s, stop.quantity);
       if (
         !close(stop.path.km, legKm) ||
         !close(stop.path.minutes, legTime) ||
@@ -349,7 +430,7 @@ export function validatePlan(s, p) {
         load > 10 ||
         inventory[zi] < 0 ||
         !Number.isInteger(stop.quantity) ||
-        stop.quantity <= 0
+        (stop.quantity <= 0 && !(stop.parking && stop.quantity === 0))
       ) {
         errors.push("Capacity or inventory violation.");
       }

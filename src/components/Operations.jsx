@@ -39,6 +39,7 @@ export default function Operations({ d, onOpenSetup }) {
   const activeRoute = p?.routes.find((v) => v.vanId === selectedVan);
   const zone = s.zones.find((z) => z.id === selectedZone);
   const zi = s.zones.findIndex((z) => z.id === selectedZone);
+  const nextClosure = (sim?.events ?? s.events ?? [])[sim?.nextEvent ?? 0];
   const scrollBehavior = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
   function cancelRoadSelection() {
@@ -122,15 +123,28 @@ export default function Operations({ d, onOpenSetup }) {
     <>
       <div className="mission-summary" aria-label="Current scenario">
         <div>
+          {s.benchmark && <span className="mission-case">{s.benchmark.id}</span>}
           <span>{SLOTS[s.slot].label}</span>
           <span>{s.vans.length} vans</span>
           <span>{s.scooterTotal} scooters</span>
-          <span>
-            {{ normal: "Normal", heavy: "Heavy", light: "Light" }[s.traffic]} traffic
-          </span>
+          {!s.benchmark && (
+            <span>
+              {{ normal: "Normal", heavy: "Heavy", light: "Light" }[s.traffic]} traffic
+            </span>
+          )}
         </div>
         <Button onClick={onOpenSetup}>Edit setup</Button>
       </div>
+      {(s.events?.length ?? 0) > 0 && (
+        <div className="scheduled-closures">
+          <Clock3 size={17} />
+          <span>
+            {nextClosure
+              ? `Next road closure: ${nextClosure.at_minute} min · ${nextClosure.edge_ids.length} road${nextClosure.edge_ids.length === 1 ? "" : "s"}. Routes update automatically.`
+              : "All scheduled road closures have taken place."}
+          </span>
+        </div>
+      )}
       <div className="metrics-row">
         {[
           {
@@ -195,6 +209,7 @@ export default function Operations({ d, onOpenSetup }) {
             selectedRoad={highlightedRoad}
             disabled={busy}
             onCancelRoad={cancelRoadSelection}
+            protectedRoads={d.protectedRoads}
           />
           <div className="map-legend">
             <span>
@@ -212,6 +227,9 @@ export default function Operations({ d, onOpenSetup }) {
             <span className="road-count">
               {s.edges.length - s.blocked.length}/{s.edges.length} roads open
             </span>
+            {s.edges.some((edge) => edge.directed) && (
+              <span className="direction-legend">→ One-way road</span>
+            )}
           </div>
           {zone && (
             <div className="zone-detail">
@@ -268,7 +286,11 @@ export default function Operations({ d, onOpenSetup }) {
                       <span className="van-estimate">Est. {num(route.minutes)} min</span>
                     )}
                     <span className="load-meter">
-                      <span style={{ width: `${(actual?.load ?? 0) * 10}%` }} />
+                      <span
+                        style={{
+                          width: `${((actual?.load ?? 0) / (v.capacity ?? 10)) * 100}%`,
+                        }}
+                      />
                     </span>
                   </span>
                   <span
@@ -277,7 +299,7 @@ export default function Operations({ d, onOpenSetup }) {
                     title="Current load"
                   >
                     {actual?.load ?? 0}
-                    <small>/10</small>
+                    <small>/{v.capacity ?? 10}</small>
                     <ChevronRight size={15} />
                   </span>
                 </button>
@@ -342,7 +364,7 @@ export default function Operations({ d, onOpenSetup }) {
           value={d.speed}
           onChange={(e) => d.setSpeed(+e.target.value)}
         >
-          {[20, 60, 180, 600].map((n) => (
+          {[6, 20, 60, 180, 600].map((n) => (
             <option key={n} value={n}>
               {n}×
             </option>
@@ -366,6 +388,7 @@ export default function Operations({ d, onOpenSetup }) {
         panelRefs={roadPanels}
         actionRefs={roadActions}
         pickerRefs={roadPickers}
+        protectedRoads={d.protectedRoads}
       />
       {activeRoute && (
         <Modal
@@ -419,7 +442,9 @@ export default function Operations({ d, onOpenSetup }) {
                     </span>
                     <strong>{st.name}</strong>
                     <span className={st.action === "pickup" ? "pickup" : "dropoff"}>
-                      {st.action === "pickup" ? "Pick up" : "Drop off"} {st.quantity}
+                      {st.parking
+                        ? "Park"
+                        : `${st.action === "pickup" ? "Pick up" : "Drop off"} ${st.quantity}`}
                     </span>
                     <span
                       className="stop-arrival"

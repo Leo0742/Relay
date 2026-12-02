@@ -1,11 +1,19 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { createScenario, validateScenario } from "./engine/scenario.js";
+import { normalizeScenario } from "./engine/benchmark-v2.js";
 import {
   createSimulation,
   advance,
   replanSnapshot,
   attachPlan,
 } from "./engine/simulation.js";
+function canShareRoadClosures(left, right) {
+  return (
+    left.benchmark?.id === right.benchmark?.id &&
+    left.edges.length === right.edges.length &&
+    left.edges.every((edge, index) => edge.id === right.edges[index].id)
+  );
+}
 function restored() {
   try {
     const value = JSON.parse(localStorage.getItem("relay-scenario-v1"));
@@ -42,12 +50,13 @@ export default function useDispatch() {
   const worker = useRef(null);
   const seq = useRef(0);
   const active = useRef(null);
-  const submit = useCallback((s, mode = "initial", current = null) => {
+  const handledEvent = useRef(null);
+  const submit = useCallback((s, mode = "initial", current = null, resume = false) => {
     setRunning(false);
     setBusy(true);
     setNotice(null);
     const id = ++seq.current;
-    active.current = { id, scenario: s, mode, sim: current };
+    active.current = { id, scenario: s, mode, sim: current, resume };
     worker.current?.postMessage({
       id,
       type: "optimize",
@@ -96,6 +105,9 @@ export default function useDispatch() {
           scope: "operations",
         });
       }
+      if (job.resume && p.feasible) {
+        setRunning(true);
+      }
     };
     w.onerror = () => {
       setBusy(false);
@@ -135,14 +147,40 @@ export default function useDispatch() {
       setRunning(false);
     }
   }, [sim?.status]);
+  useEffect(() => {
+    if (sim?.status !== "replan" || busy) {
+      return;
+    }
+    const event = `${sim.nextEvent}:${sim.elapsed}`;
+    if (handledEvent.current === event) {
+      return;
+    }
+    handledEvent.current = event;
+    const blocked = [...sim.blocked];
+    setScenario((current) => ({ ...current, blocked }));
+    setDraft((current) =>
+      canShareRoadClosures(current, scenario)
+        ? { ...current, blocked: [...blocked] }
+        : current,
+    );
+    submit(replanSnapshot(scenario, sim, blocked), "replan", sim, running);
+  }, [sim, busy, running, scenario, submit]);
   const load = useCallback(
-    (s) => {
+    (input) => {
+      let s;
+      try {
+        s = normalizeScenario(input);
+      } catch (error) {
+        setNotice({ kind: "error", text: error.message });
+        return false;
+      }
       const v = validateScenario(s, { initial: true });
       if (!v.valid) {
         setNotice({ kind: "error", text: v.errors.join(" ") });
         return false;
       }
       active.current = null;
+      handledEvent.current = null;
       setScenario(s);
       setDraft(structuredClone(s));
       setPlan(null);
@@ -163,8 +201,7 @@ export default function useDispatch() {
     }
     setScenario((s) => ({ ...s, blocked }));
     setDraft((current) =>
-      current.edges.map((edge) => edge.id).join("|") ===
-      scenario.edges.map((edge) => edge.id).join("|")
+      canShareRoadClosures(current, scenario)
         ? { ...current, blocked: [...blocked] }
         : current,
     );
@@ -175,19 +212,42 @@ export default function useDispatch() {
       submit({ ...scenario, blocked }, "road-change");
     }
   };
-  const closeRoad = (id) =>
+  const protectedRoads = scenario.benchmark
+    ? [
+        ...new Set(
+          (sim?.events ?? [])
+            .slice(0, sim?.nextEvent ?? 0)
+            .flatMap((event) => event.edge_ids),
+        ),
+      ]
+    : [];
+  const closeRoad = (id) => {
+    if (scenario.blocked.includes(id) && protectedRoads.includes(id)) {
+      setNotice({ kind: "error", text: "This road is closed by the benchmark." });
+      return;
+    }
     updateRoads(
       scenario.blocked.includes(id)
         ? scenario.blocked.filter((x) => x !== id)
         : [...scenario.blocked, id],
     );
+  };
   const reopenAllRoads = () => {
-    if (scenario.blocked.length) {
-      updateRoads([]);
+    if (scenario.blocked.some((id) => !protectedRoads.includes(id))) {
+      updateRoads([...protectedRoads]);
     }
   };
   const reset = () => {
-    submit(scenario);
+    const initial =
+      scenario.benchmark?.version === 2 ? { ...scenario, blocked: [] } : scenario;
+    handledEvent.current = null;
+    setScenario(initial);
+    setDraft((current) =>
+      current.benchmark?.id === initial.benchmark?.id && initial.benchmark
+        ? { ...current, blocked: [] }
+        : current,
+    );
+    submit(initial);
     setSim(null);
     setPlan(null);
   };
@@ -208,6 +268,7 @@ export default function useDispatch() {
     reopenAllRoads,
     load,
     closeRoad,
+    protectedRoads,
     reset,
   };
 }

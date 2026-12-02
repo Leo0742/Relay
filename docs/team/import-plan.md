@@ -15,3 +15,7 @@ Part 01 goes first. Parts 02, 03 and 04 use separate branches and may be importe
 During the import, some files and their dependencies are still missing. A partial repository is not a complete app. Do not remove imports or weaken tests to hide this. The full app can be built and tested after all five parts are merged.
 
 The source files must match the hashes in import-manifest.json. Importing the same files again is a no-op. Stop if a path already has different content; keep any newer work safe. These imports do not fix known issues in the original prototype.
+
+## Later changes
+
+The manifest records the original five source imports. Later fixes and benchmark v2 support are normal project changes. Their files are not expected to match the old import hashes.

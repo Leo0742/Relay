@@ -536,10 +536,10 @@ try {
   await planReady();
   await expect(metric("Elapsed time")).toHaveText("0.0 min");
   await expect(page.locator(".mission-summary")).toContainText("Heavy traffic");
-  await expect(page.getByRole("navigation").getByRole("button")).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Benchmarks", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("navigation").getByRole("button")).toHaveCount(3);
+  await expect(
+    page.getByRole("button", { name: "Benchmarks", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Scenario setup", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Zone inventory", exact: true }),
