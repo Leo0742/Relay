@@ -1,0 +1,86 @@
+{
+  "checkedOn": "2026-12-02",
+  "city": {
+    "source": "city-results.csv",
+    "seeds": [14, 41, 73],
+    "cases": 6,
+    "runs": 18,
+    "passedRuns": 18,
+    "averages": [
+      {
+        "case": "easy",
+        "simplePlanKm": 22.413,
+        "relayPlanKm": 14.433,
+        "finishMinutes": 31.7389075
+      },
+      {
+        "case": "medium",
+        "simplePlanKm": 66.037,
+        "relayPlanKm": 53.165,
+        "finishMinutes": 80.44770916666668
+      },
+      {
+        "case": "hard",
+        "simplePlanKm": 75.51599999999999,
+        "relayPlanKm": 55.97866666666667,
+        "finishMinutes": 64.27544
+      },
+      {
+        "case": "daytime",
+        "simplePlanKm": 66.083,
+        "relayPlanKm": 52.29033333333333,
+        "finishMinutes": 84.58003666666666
+      },
+      {
+        "case": "night",
+        "simplePlanKm": 33.461,
+        "relayPlanKm": 19.265999999999995,
+        "finishMinutes": 31.418766666666667
+      },
+      {
+        "case": "live",
+        "simplePlanKm": 81.15299999999999,
+        "relayPlanKm": 68.973,
+        "finishMinutes": 107.06525583333332
+      }
+    ]
+  },
+  "external": {
+    "source": "external-results.csv",
+    "cases": 1000,
+    "valid": 1000,
+    "complete": 386,
+    "partial": 614,
+    "byLevel": [
+      {
+        "level": "easy",
+        "cases": 331,
+        "valid": 331,
+        "complete": 331,
+        "partial": 0
+      },
+      {
+        "level": "medium",
+        "cases": 330,
+        "valid": 330,
+        "complete": 50,
+        "partial": 280
+      },
+      {
+        "level": "hard",
+        "cases": 330,
+        "valid": 330,
+        "complete": 0,
+        "partial": 330
+      },
+      {
+        "level": "edge",
+        "cases": 9,
+        "valid": 9,
+        "complete": 5,
+        "partial": 4
+      }
+    ],
+    "inputZipSha256": "680b4d55b9619baac17385a8ef12834a83fa0b804f02e243edd1293334e04c4c"
+  }
+}

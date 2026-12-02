@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "targetRepository": "https://github.com/Leo0742/Relay.git",
+  "productName": "Relay",
+  "sourceCommit": "1192a528cefe8b95efe0265396be0230b77adc68",
+  "sourceMeaning": "Existing code supplied by Leonid, split for transparent source imports.",
+  "files": {
+    ".editorconfig": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "5cdb921d7708768f7298b2442b612bf251664273567d633e1f4cf349debfd914",
+      "mode": 420
+    },
+    ".gitattributes": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "dbe8957a344a6bff1415c8c9b5c24c492df52226f4f14d17a3f16eba5cd01428",
+      "mode": 420
+    },
+    ".gitignore": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "6fc7cf4b87738ec45ac012f69d6309ff4745ccfe58f65019b26738b585e97042",
+      "mode": 420
+    },
+    ".nvmrc": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "f14b4987904bcb5814e4459a057ed4d20f58a633152288a761214dcd28780b56",
+      "mode": 420
+    },
+    ".prettierignore": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "fefbfb9b75ebe0651b1c083eb99576c9877cc343530ab3271507d1758aa7e6b5",
+      "mode": 420
+    },
+    ".prettierrc.json": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "0c27222b036a4112c539f11cf343d32da269e2f79a17bcd8494a80b56d871884",
+      "mode": 420
+    },
+    "Launch Relay.command": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "c133ac7702717ab7f5f226179bd661faf1598ef3c01dc9531d1720bbf956c38e",
+      "mode": 493
+    },
+    "README.md": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "cb94dfe7d08eb2d9dac55df9150f6c0f04fa3b887b9b0cb64a990b26feb5fb01",
+      "mode": 420
+    },
+    "docs/algorithms.md": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "4b9317436117b03bd3835f3702d5148ec1e223f57254c3d58c17c6c9dcb4174e",
+      "mode": 420
+    },
+    "docs/benchmarks/city-results.csv": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "c16df392d790d240a9851cffc93b4dc8d0b104c9b66b6519a027b210661cc1c3",
+      "mode": 420
+    },
+    "docs/benchmarks/external-results.csv": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "31b5ac2477b636578af13e24ea3660a0f4c690712381e2738bfd497c92733eef",
+      "mode": 420
+    },
+    "docs/benchmarks/summary.json": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "4cc8d4adf4efb51b2251829833798e06ce9da92d3a72b870dbb48b24fbf4feab",
+      "mode": 420
+    },
+    "docs/images/city-benchmarks.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "07921bddabeee3d9006a225c5a8e274e2e678bccd30b2a54a389ddf762e2eac7",
+      "mode": 420
+    },
+    "docs/images/city-map.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "c25ae024fab81b5712bd13e05061e193c8ddc86306eda032a7328c5d7ad25ff7",
+      "mode": 420
+    },
+    "docs/images/external-benchmarks.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "628ddf5b150db1dd8df535069b3ee38310586983456ad86096ceac7ab30ca79f",
+      "mode": 420
+    },
+    "docs/images/node-reference.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "ee77c90a76490088bb3ca927bf0bcd094919d993f7bc602ad7cbcde0b3792a66",
+      "mode": 420
+    },
+    "docs/images/operations-page.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "2698938c5417ff191973b22eb7ac395bda1d41d1be7b67f18aa8993c24df3a13",
+      "mode": 420
+    },
+    "docs/images/scenario-setup-full.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "ac97757e9bfa7d7791592e20a8a8bb8961926db3504dc904e90be16ca5ffbd3f",
+      "mode": 420
+    },
+    "docs/images/van-route-detail.png": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "13a85dd6881062c7f10b10670bf912108d2b7212bd0173600851e74c18256fc8",
+      "mode": 420
+    },
+    "docs/verification.md": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "02e99f6d69755e02e4d81d5f89ca055338bcc01013e86853c0a12aad5359e148",
+      "mode": 420
+    },
+    "index.html": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "83cc47b4f7db5e94108e5f1dc5e81c85f53ba110c05ae518348230ddb1700a19",
+      "mode": 420
+    },
+    "package-lock.json": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "706270eee3d0dbd9529f8ba52a36ff9fb64d6ccfd15806a4e19b3b4271615b83",
+      "mode": 420
+    },
+    "package.json": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "46b0b17355efb9e80700c9ac5558d8d52017107feec6dca9a2de284c7c7c1d72",
+      "mode": 420
+    },
+    "scripts/audit-incidents.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "517f6a6694dfbe1ded6b791a23d9eebf260c955d5bfdc7f44d4bd183b5521595",
+      "mode": 420
+    },
+    "scripts/audit-matrix.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "76674d9c7c45d1ab1d4085df09eea648e6c24610bb2319bbffce6f65d48926c3",
+      "mode": 420
+    },
+    "scripts/audit-paths.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "85ad80664781bbc716b08a309b029a4fdd6c443f950d84b4f485a3842987b9c2",
+      "mode": 420
+    },
+    "scripts/benchmark-archive.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "8d2db45d9f47c977500312957cc8164e3722ab56e3adec7e10ac6513cb962d0d",
+      "mode": 420
+    },
+    "scripts/benchmark-artifacts.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "57779c6ca1cb43e6c6bc7ec027ae22ae054e3c7d8afc84d953b0710be31de463",
+      "mode": 420
+    },
+    "scripts/benchmark.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "e61094df1c5ed24a4b92e1eba85fb1b919d4032a9aef4bcd81c464ebab24cc90",
+      "mode": 420
+    },
+    "scripts/browser-qa.mjs": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "d4c066e59db87e9df57f426ed8796fd346473fb2ae973bc9cbb2d63e83632668",
+      "mode": 420
+    },
+    "scripts/serve.py": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "9028671047d7b17c5a32206f36ad0822eb62ad3981e81b777e7e84d16f956c01",
+      "mode": 420
+    },
+    "src/engine/benchmark-import.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "5eb979d8479ab3e6beaf7ef8acd44a68a01ce2b62b5089eba0affa0e5b2b8a8a",
+      "mode": 420
+    },
+    "src/engine/benchmark.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "fd74c566fc6609728a1eb5ff0f50445644ec3ae0820b71ee2148e6c756b2a3da",
+      "mode": 420
+    },
+    "src/engine/export.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "088d17d9c88e914b9907710067995936a8f85c7ed3c4c7a18651a76a01923fb3",
+      "mode": 420
+    },
+    "src/engine/portable-benchmark.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "0fde8927ae689ed70030c4e22bfbec3fba093898f848bb1fd29356bf8a66be52",
+      "mode": 420
+    },
+    "tests/benchmark-import.test.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "1b347e6e3fe184854fc7f74146949744baa76870fc8c222729b2063851b1824a",
+      "mode": 420
+    },
+    "tests/compliance-regressions.test.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "ba6c95281a1c77b083cdef9e660f1b8a93a7572241c3b2424ad623d26af1ca40",
+      "mode": 420
+    },
+    "tests/engine.test.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "4b3a2ffa38f7d8574adae4ca05b1458308eae411c79bd77b47302175386c784f",
+      "mode": 420
+    },
+    "tests/import-controls-regressions.test.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "333d1be423fb919ab0cce760e47323c79bfb9a3fd6e61c711482b872691c36f5",
+      "mode": 420
+    },
+    "tests/routing-objective.test.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "ba1ca2d7a45fa041e0da0acb9ae70cf4629c807c86592b5a33b2da226baf1052",
+      "mode": 420
+    },
+    "vite.config.js": {
+      "part": "01",
+      "member": "Leonid",
+      "sha256": "4e94267d3a4771512ee172b018613c4212f43cbaf68330ba84adaff9f0f81471",
+      "mode": 420
+    },
+    "src/engine/graph.js": {
+      "part": "02",
+      "member": "Nurmuhammed",
+      "sha256": "d641a644b2d1d614180b7ded29a862c454e704dc765715580a312abd9764bd8e",
+      "mode": 420
+    },
+    "src/engine/scenario.js": {
+      "part": "02",
+      "member": "Nurmuhammed",
+      "sha256": "f256aa631f96e24143d9fbade6adc8e72f98ffa2ea669647a608e007e4ea2c43",
+      "mode": 420
+    },
+    "src/engine/planner.js": {
+      "part": "03",
+      "member": "Artur",
+      "sha256": "9d8a70557fa66ccea3702c119376841637fabc1f30baae08732cd335fe86cacf",
+      "mode": 420
+    },
+    "src/components/RoadControls.jsx": {
+      "part": "04",
+      "member": "Maxim",
+      "sha256": "29fec9f9c08dced199df12ebfbba5f6c1fb4c237a404c79045636f44ac471c33",
+      "mode": 420
+    },
+    "src/engine/simulation.js": {
+      "part": "04",
+      "member": "Maxim",
+      "sha256": "96cc946ccb3daab75e67f983edd040c4a4869a865480503e8a6960ebf9f48d7e",
+      "mode": 420
+    },
+    "src/useDispatch.js": {
+      "part": "04",
+      "member": "Maxim",
+      "sha256": "52515e39df3190d11953640c093fa951ea37eed613c215cb75b27250bae39d26",
+      "mode": 420
+    },
+    "src/worker.js": {
+      "part": "04",
+      "member": "Maxim",
+      "sha256": "0c7ddcd5adc16405da1d13da5074951d6682aa47ef167e63f785791a1da3aa1d",
+      "mode": 420
+    },
+    ".github/workflows/checks.yml": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "46dcb529b7fc10eff9291284106be75e72428c1168087becc29adb88b624aebd",
+      "mode": 420
+    },
+    "src/App.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "f4a63a5740cef858c58c38a356e2d342b51d0303b11b837a69c617df43ad6c4a",
+      "mode": 420
+    },
+    "src/components/CityMap.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "7ae19776ead02edd2e1b916ae3790acdc39cc3d89cc0567fce7565f5aacb009f",
+      "mode": 420
+    },
+    "src/components/Fleet.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "4fe54af1e2bbc5c57c447562a8ce79bf36e0a7be3edfb035af9b27f74601520a",
+      "mode": 420
+    },
+    "src/components/Notice.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "dc04c7ec43caf52a7b7cc2cea0c5cf6e0e551a859c775980fa0cd121550ea0a5",
+      "mode": 420
+    },
+    "src/components/Operations.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "e93de55965b8ad44fb01ee535d6a22042ae3240e0be0f58c04e7521448041b0d",
+      "mode": 420
+    },
+    "src/components/ScenarioControls.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "f5ea80c97a13fac9086e62dca376b504c6bb0eb42d0ed04f843a1c2f5c7a5de5",
+      "mode": 420
+    },
+    "src/components/roadLabels.js": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "65efad6beb0bc8952ea8ad7e326d0edeffa01b8dbfd1e2beb30bf57359fd353c",
+      "mode": 420
+    },
+    "src/components/ui.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "a1013c7d341ff234e4add7a151146aeca24cc71d17225f822321dbf48e9c52d9",
+      "mode": 420
+    },
+    "src/main.jsx": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "5efce433b9c29f906dd7f4450371c51b516d9855f3caa6068b4b408cd6eca593",
+      "mode": 420
+    },
+    "src/styles.css": {
+      "part": "05",
+      "member": "Alexander",
+      "sha256": "4458201179ea539e4da0e50f33cfff15bdcf163e696cbddc7b1a8bdd33bfaf88",
+      "mode": 420
+    }
+  },
+  "addedImportMetadata": ["docs/team/import-plan.md", "docs/team/import-manifest.json"]
+}
