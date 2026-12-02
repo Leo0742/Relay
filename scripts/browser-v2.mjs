@@ -165,7 +165,7 @@ try {
   await uploadNative(unrelatedDraft);
   await regression.getByRole("button", { name: "Operations", exact: true }).click();
   await expect(regression.locator(".scheduled-closures")).toContainText(
-    "All scheduled road closures have taken place.",
+    "No more road closures scheduled.",
   );
   await regression.getByRole("button", { name: "Edit setup", exact: true }).click();
   const draftDownload = regression.waitForEvent("download");
