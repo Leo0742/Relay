@@ -141,7 +141,7 @@ export default function Operations({ d, onOpenSetup }) {
           <span>
             {nextClosure
               ? `Next road closure: ${nextClosure.at_minute} min · ${nextClosure.edge_ids.length} road${nextClosure.edge_ids.length === 1 ? "" : "s"}. Routes update automatically.`
-              : "All scheduled road closures have taken place."}
+              : "No more road closures scheduled."}
           </span>
         </div>
       )}

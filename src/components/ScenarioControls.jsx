@@ -11,7 +11,9 @@ export default function ScenarioControls({ scenario: s, onChange, disabled = fal
             Benchmark v2 · {s.nodes.length} junctions · {s.edges.length} one-way roads ·{" "}
             {s.vans.length} vans
           </span>
-          <p>Case settings are fixed. Choose a preset to edit a custom scenario.</p>
+          <p>
+            This benchmark cannot be edited. Choose a preset to use your own settings.
+          </p>
         </div>
         <label>
           Custom preset
