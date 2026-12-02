@@ -140,7 +140,7 @@ export default function Operations({ d, onOpenSetup }) {
           <Clock3 size={17} />
           <span>
             {nextClosure
-              ? `Next road closure: ${nextClosure.at_minute} min · ${nextClosure.edge_ids.length} road${nextClosure.edge_ids.length === 1 ? "" : "s"}. Routes update automatically.`
+              ? `Next road closure: ${nextClosure.at_minute} min · ${nextClosure.edge_ids.length} road${nextClosure.edge_ids.length === 1 ? "" : "s"}.`
               : "No more road closures scheduled."}
           </span>
         </div>

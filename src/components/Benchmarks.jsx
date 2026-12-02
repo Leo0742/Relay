@@ -9,27 +9,26 @@ const cases = [
     input: control,
     title: "Road closure",
     icon: Route,
-    note: "Roads close after 1 minute. Relay updates the routes.",
+    note: "A road closes after 1 minute.",
     expected: "Expected: 8.0 min · 4.9 km",
   },
   {
     input: easy,
     title: "Easy route",
     icon: MapPin,
-    note: "One road closure.",
+    note: "One road closes during the run.",
   },
   {
     input: hard,
     title: "Large city",
     icon: Building2,
-    note: "Two road closures.",
+    note: "Two roads close during the run.",
   },
 ];
 
 export default function Benchmarks({ busy, onOpen }) {
   return (
     <div className="content-page benchmarks-page">
-      <p className="benchmarks-intro">Choose a case, then press Start simulation.</p>
       <div className="benchmark-cards">
         {cases.map(({ input, title, icon: Icon, note, expected }) => (
           <article className="benchmark-card" key={input.id}>
@@ -50,9 +49,6 @@ export default function Benchmarks({ busy, onOpen }) {
           </article>
         ))}
       </div>
-      <p className="benchmarks-footer">
-        Import other JSON or ZIP cases in Scenario setup.
-      </p>
     </div>
   );
 }

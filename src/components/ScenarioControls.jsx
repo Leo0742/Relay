@@ -11,9 +11,6 @@ export default function ScenarioControls({ scenario: s, onChange, disabled = fal
             Benchmark v2 · {s.nodes.length} junctions · {s.edges.length} one-way roads ·{" "}
             {s.vans.length} vans
           </span>
-          <p>
-            This benchmark cannot be edited. Choose a preset to use your own settings.
-          </p>
         </div>
         <label>
           Custom preset
