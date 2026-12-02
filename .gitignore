@@ -1,0 +1,14 @@
+node_modules/
+dist/
+reports/
+docs/screenshots/
+docs/browser-qa.json
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+.DS_Store
+__pycache__/
+*.pyc
+*.log
