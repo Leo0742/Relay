@@ -1,14 +1,26 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Upload, Download, Check, RotateCcw, Truck } from "lucide-react";
 import ScenarioControls from "./ScenarioControls.jsx";
 import { Button, Pill, Modal } from "./ui.jsx";
-import { validateScenario, updateScenario } from "../engine/scenario.js";
+import { createScenario, validateScenario, updateScenario } from "../engine/scenario.js";
 import { download } from "../engine/export.js";
+import { normalizeScenario } from "../engine/benchmark-v2.js";
+import { parseBenchmarkArchive } from "../engine/benchmark-import.js";
 export default function Fleet({ d }) {
   const { draft, setDraft } = d;
   const [errors, setErrors] = useState([]);
   const [pending, setPending] = useState(null);
+  const [archive, setArchive] = useState(null);
+  const [caseFilter, setCaseFilter] = useState("");
+  const [importing, setImporting] = useState(false);
   const input = useRef();
+  const importRequest = useRef(0);
+  useEffect(
+    () => () => {
+      importRequest.current++;
+    },
+    [],
+  );
   const stocks = draft.zones.reduce(
     (a, z) => a + (Number.isFinite(z.stock) ? z.stock : 0),
     0,
@@ -50,6 +62,11 @@ export default function Fleet({ d }) {
     }
   }
   function changeSettings(changes) {
+    if (draft.benchmark) {
+      setDraft(createScenario(changes));
+      setErrors([]);
+      return;
+    }
     if (
       (changes.scooterTotal || changes.slot) &&
       (draft.zones.some(
@@ -74,13 +91,41 @@ export default function Fleet({ d }) {
     if (!f) {
       return;
     }
-    if (f.size > 1000000) {
-      setErrors(["Use a scenario JSON file smaller than 1 MB."]);
+    const request = ++importRequest.current;
+    const currentRequest = () => request === importRequest.current;
+    const zip = /\.zip$/i.test(f.name) || f.type === "application/zip";
+    if (f.size > (zip ? 25 * 1024 * 1024 : 1000000)) {
+      setImporting(false);
+      setErrors([
+        zip
+          ? "Use a ZIP file smaller than 25 MB."
+          : "Use a scenario JSON file smaller than 1 MB.",
+      ]);
       return;
     }
+    setImporting(true);
     try {
-      let s = JSON.parse(await f.text());
-      s = s.scenario ?? s;
+      if (zip) {
+        const bytes = await f.arrayBuffer();
+        if (!currentRequest()) return;
+        const parsed = await parseBenchmarkArchive(bytes);
+        if (!currentRequest()) return;
+        const cases = parsed.cases.filter((item) => item.scenario);
+        if (!cases.length) {
+          throw Error(
+            "This ZIP has no supported scenarios. Choose a v2 benchmark ZIP or a scenario JSON file.",
+          );
+        }
+        setArchive(cases);
+        setCaseFilter("");
+        setDraft(structuredClone(cases[0].scenario));
+        setErrors([]);
+        return;
+      }
+      const text = await f.text();
+      if (!currentRequest()) return;
+      let s = JSON.parse(text);
+      s = normalizeScenario(s.scenario ?? s);
       const v = validateScenario(s, { initial: true });
       if (s.vans?.some((v) => v.load !== 0)) {
         v.errors.push("Imported scenarios must start with empty vans.");
@@ -93,13 +138,23 @@ export default function Fleet({ d }) {
       s.difficulty = s.difficulty ?? "medium";
       s.traffic = s.traffic ?? "normal";
       setDraft(s);
+      setArchive(null);
+      setCaseFilter("");
       setErrors([]);
-    } catch {
+    } catch (error) {
+      if (!currentRequest()) return;
       setErrors([
-        "This file is not valid scenario JSON. Export a sample scenario to see the format.",
+        error instanceof SyntaxError
+          ? "This file is not valid scenario JSON. Export a sample scenario to see the format."
+          : error.message,
       ]);
+    } finally {
+      if (currentRequest()) setImporting(false);
     }
   }
+  const visibleCases =
+    archive?.filter((item) => item.id.toLowerCase().includes(caseFilter.toLowerCase())) ??
+    [];
   return (
     <div className="content-page">
       <div className="page-tools">
@@ -108,11 +163,16 @@ export default function Fleet({ d }) {
             ref={input}
             hidden
             type="file"
-            accept=".json,application/json"
+            accept=".json,.zip,application/json,application/zip"
             onChange={importFile}
           />
-          <Button icon={Upload} onClick={() => input.current.click()}>
-            Import scenario
+          <Button
+            icon={Upload}
+            busy={importing}
+            disabled={importing}
+            onClick={() => input.current.click()}
+          >
+            {importing ? "Reading file…" : "Import scenario"}
           </Button>
           <Button
             icon={Download}
@@ -124,6 +184,52 @@ export default function Fleet({ d }) {
           </Button>
         </div>
       </div>
+      {archive && (
+        <section className="benchmark-picker table-panel" aria-label="Benchmark cases">
+          <div className="panel-heading">
+            <h2>Benchmark cases</h2>
+            <span>{archive.length} cases</span>
+          </div>
+          <div className="benchmark-picker-fields">
+            <label>
+              Find a case
+              <input
+                type="search"
+                aria-label="Find a case"
+                value={caseFilter}
+                onChange={(event) => setCaseFilter(event.target.value)}
+                placeholder="Enter a case ID"
+              />
+            </label>
+            <label>
+              Benchmark case
+              <select
+                aria-label="Benchmark case"
+                value={draft.benchmark?.id ?? ""}
+                onChange={(event) => {
+                  const selected = archive.find((item) => item.id === event.target.value);
+                  if (selected) {
+                    setDraft(structuredClone(selected.scenario));
+                    setErrors([]);
+                  }
+                }}
+              >
+                {!visibleCases.some((item) => item.id === draft.benchmark?.id) && (
+                  <option value="">Choose a case</option>
+                )}
+                {visibleCases.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {!visibleCases.length && (
+            <p className="benchmark-empty">No cases match your search.</p>
+          )}
+        </section>
+      )}
       <section className="setup-conditions" aria-label="Scenario settings">
         <h2>Scenario settings</h2>
         <ScenarioControls scenario={draft} onChange={changeSettings} disabled={d.busy} />
@@ -169,6 +275,7 @@ export default function Fleet({ d }) {
                       min="0"
                       max="200"
                       step="1"
+                      disabled={!!draft.benchmark}
                       aria-label={`${z.name} current stock`}
                       value={Number.isFinite(z.stock) ? z.stock : ""}
                       onChange={(e) => edit(z.id, "stock", e.target.value)}
@@ -180,6 +287,7 @@ export default function Fleet({ d }) {
                       min="0"
                       max="200"
                       step="1"
+                      disabled={!!draft.benchmark}
                       aria-label={`${z.name} target stock`}
                       value={Number.isFinite(z.target) ? z.target : ""}
                       onChange={(e) => edit(z.id, "target", e.target.value)}
@@ -218,6 +326,7 @@ export default function Fleet({ d }) {
               <select
                 aria-label={`${v.name} starting node`}
                 value={v.node}
+                disabled={!!draft.benchmark}
                 onChange={(e) => {
                   setDraft((s) => ({
                     ...s,
@@ -250,7 +359,12 @@ export default function Fleet({ d }) {
         >
           Discard edits
         </Button>
-        <Button variant="primary" icon={Check} onClick={save} disabled={d.busy}>
+        <Button
+          variant="primary"
+          icon={Check}
+          onClick={save}
+          disabled={d.busy || importing}
+        >
           Apply changes
         </Button>
       </div>

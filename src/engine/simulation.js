@@ -9,6 +9,9 @@ function vanState(v, route) {
     wait: 0,
     route,
     completedStops: 0,
+    history: [],
+    legEdges: [],
+    finishedAt: null,
   };
 }
 export function createSimulation(s, plan) {
@@ -26,19 +29,32 @@ export function createSimulation(s, plan) {
     status: plan.feasible ? "ready" : "infeasible",
     log: [],
     epoch: 0,
+    benchmark: s.benchmark ?? null,
+    events: structuredClone(s.events ?? []).sort((a, b) => a.at_minute - b.at_minute),
+    nextEvent: 0,
+    blocked: [...s.blocked],
   };
 }
 export function advance(state, minutes) {
-  if (state.status === "infeasible" || state.status === "completed") {
+  if (["infeasible", "completed", "replan"].includes(state.status)) {
     return state;
   }
   const next = structuredClone(state);
+  const event = next.events[next.nextEvent];
+  minutes = Math.min(
+    minutes,
+    event ? Math.max(0, event.at_minute - state.elapsed) : Infinity,
+  );
   next.elapsed += minutes;
   next.status = "running";
   for (const v of next.vans) {
     let remaining = minutes;
     let guard = 0;
-    while (remaining > 1e-10 && guard++ < 3000) {
+    const steps = (v.route?.stops ?? []).reduce(
+      (sum, stop) => sum + 2 * stop.path.segments.length + 2,
+      4,
+    );
+    while (remaining > 1e-10 && guard++ < steps) {
       if (v.activeEdge) {
         const e = v.activeEdge;
         const dt = Math.min(remaining, e.remaining);
@@ -72,21 +88,33 @@ export function advance(state, minutes) {
       if (v.segmentIndex < stop.path.segments.length) {
         const e = stop.path.segments[v.segmentIndex];
         v.activeEdge = { ...e, remaining: e.minutes };
+        v.legEdges.push(e.id);
         continue;
       }
       const delta = stop.action === "pickup" ? stop.quantity : -stop.quantity;
       v.load += delta;
       next.inventory[stop.zoneIndex] -= delta;
+      v.history.push({
+        zoneId: stop.zoneId,
+        action: stop.action,
+        quantity: stop.quantity,
+        edgeIds: [...v.legEdges],
+      });
+      v.legEdges = [];
       v.completedStops++;
       v.node = stop.node;
       v.stopIndex++;
       v.segmentIndex = 0;
       v.wait = stop.service;
+      v.finishedAt = null;
       next.log.unshift({
         time: next.elapsed - remaining,
         van: v.name,
         message: `${stop.action === "pickup" ? "Picked up" : "Dropped off"} ${stop.quantity} at ${stop.name}`,
       });
+    }
+    if (!v.activeEdge && v.wait < 1e-8 && v.stopIndex >= (v.route?.stops.length ?? 0)) {
+      v.finishedAt ??= next.elapsed - remaining;
     }
   }
   next.log = next.log.slice(0, 100);
@@ -104,6 +132,14 @@ export function advance(state, minutes) {
       next.elapsed,
       next.epoch + Math.max(0, ...next.vans.map((v) => v.route?.minutes ?? 0)),
     );
+  } else if (event && next.elapsed >= event.at_minute - 1e-9) {
+    while (next.events[next.nextEvent]?.at_minute <= next.elapsed + 1e-9) {
+      next.blocked = [
+        ...new Set([...next.blocked, ...next.events[next.nextEvent].edge_ids]),
+      ];
+      next.nextEvent++;
+    }
+    next.status = "replan";
   }
   return next;
 }
@@ -122,6 +158,13 @@ export function replanSnapshot(s, sim, blocked = s.blocked) {
       pendingKm: v.activeEdge
         ? (v.activeEdge.km * v.activeEdge.remaining) / v.activeEdge.minutes
         : 0,
+      ...(s.benchmark
+        ? {
+            needsParking: v.legEdges.length > 0,
+            // V2 routes have no wait action, so a finished van stays parked.
+            retired: v.finishedAt !== null && !v.activeEdge && !v.legEdges.length,
+          }
+        : {}),
     })),
   };
 }
@@ -131,12 +174,17 @@ export function attachPlan(sim, plan, snapshot) {
   next.epoch = sim.elapsed;
   next.baseKm = sim.vans.reduce((a, v) => a + v.km, 0);
   next.status = plan.feasible ? "ready" : "infeasible";
+  next.blocked = [...snapshot.blocked];
   next.vans = sim.vans.map((v) => ({
     ...structuredClone(v),
     route: plan.routes.find((r) => r.vanId === v.id),
     stopIndex: 0,
     segmentIndex: 0,
     activeEdge: v.activeEdge ? { ...v.activeEdge, carry: true } : null,
+    finishedAt:
+      plan.routes.find((r) => r.vanId === v.id)?.stops.length || v.activeEdge
+        ? null
+        : v.finishedAt,
   }));
   next.log.unshift({
     time: sim.elapsed,

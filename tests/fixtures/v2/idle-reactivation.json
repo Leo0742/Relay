@@ -1,0 +1,151 @@
+{
+  "version": 2,
+  "id": "idle-van-reactivated",
+  "distance_model": "weighted_graph",
+  "period": "morning",
+  "day_type": "weekday",
+  "deadline_minutes": 180,
+  "nodes": [
+    {
+      "id": "A"
+    },
+    {
+      "id": "J"
+    },
+    {
+      "id": "P"
+    },
+    {
+      "id": "D"
+    },
+    {
+      "id": "B"
+    }
+  ],
+  "edges": [
+    {
+      "id": "AJ",
+      "from": "A",
+      "to": "J",
+      "distance_km": 1,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2,
+        "evening": 2,
+        "night": 2
+      }
+    },
+    {
+      "id": "JP",
+      "from": "J",
+      "to": "P",
+      "distance_km": 1,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2,
+        "evening": 2,
+        "night": 2
+      }
+    },
+    {
+      "id": "BP",
+      "from": "B",
+      "to": "P",
+      "distance_km": 3,
+      "travel_minutes": {
+        "morning": 3,
+        "daytime": 3,
+        "evening": 3,
+        "night": 3
+      }
+    },
+    {
+      "id": "PD",
+      "from": "P",
+      "to": "D",
+      "distance_km": 1,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2,
+        "evening": 2,
+        "night": 2
+      }
+    },
+    {
+      "id": "DP",
+      "from": "D",
+      "to": "P",
+      "distance_km": 1,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2,
+        "evening": 2,
+        "night": 2
+      }
+    },
+    {
+      "id": "JA",
+      "from": "J",
+      "to": "A",
+      "distance_km": 1,
+      "travel_minutes": {
+        "morning": 2,
+        "daytime": 2,
+        "evening": 2,
+        "night": 2
+      }
+    },
+    {
+      "id": "AP",
+      "from": "A",
+      "to": "P",
+      "distance_km": 100,
+      "travel_minutes": {
+        "morning": 10,
+        "daytime": 10,
+        "evening": 10,
+        "night": 10
+      }
+    }
+  ],
+  "stations": [
+    {
+      "id": "a",
+      "node_id": "A",
+      "available": 138,
+      "target": 138
+    },
+    {
+      "id": "p",
+      "node_id": "P",
+      "available": 12,
+      "target": 0
+    },
+    {
+      "id": "d",
+      "node_id": "D",
+      "available": 0,
+      "target": 12
+    }
+  ],
+  "trucks": [
+    {
+      "id": "v0",
+      "start_node_id": "A",
+      "capacity": 10,
+      "initial_load": 0
+    },
+    {
+      "id": "v1",
+      "start_node_id": "B",
+      "capacity": 10,
+      "initial_load": 0
+    }
+  ],
+  "events": [
+    {
+      "at_minute": 1,
+      "edge_ids": ["JP"]
+    }
+  ]
+}

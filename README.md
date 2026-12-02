@@ -24,7 +24,25 @@ Open the local address printed in the terminal, usually `http://127.0.0.1:5173`.
 
 Keep the terminal open while using the app. Press **Ctrl+C** there to stop it.
 
-## Try the app
+## Show the shared benchmark
+
+1. Open **Benchmarks** in the menu.
+2. Find **Road closure** and press **Open case**. Relay opens **Operations** with a paused plan at **6×** speed.
+3. Press **Start simulation**. At minute 1, the input closes a road. Relay pauses, plans new routes and continues automatically.
+4. Choose **600×** to finish. This control case ends with **3/3 zones balanced**, **4.9 km** travelled and **8.0 minutes** elapsed.
+5. Press **Export plan**, then **Benchmark solution · JSON**. The file contains the actual road IDs across the whole run.
+
+The menu also has **Easy route** and **Large city**, which has 52 zones. These are shared v2 inputs, not new cases made just for the demo. For another case, use **Scenario setup → Import scenario**. Choose [the shared demo JSON](examples/benchmark-v2/edge_closure_detour.json) or `benchmarks_v2.zip`, select a case and press **Apply changes**.
+
+![Three shared benchmark cases ready to open](docs/images/benchmark-menu.png)
+
+Imported benchmark values are fixed so the case stays comparable. Choose a preset to return to an editable city scenario. You can import the full ZIP and choose any of its 1,000 cases, including the 52-station hard cases.
+
+![Shared v2 case after the scheduled closure and completed deliveries](docs/images/benchmark-v2-demo.png)
+
+![Choosing a shared v2 case from the ZIP](docs/images/benchmark-v2-setup.png)
+
+## Try a custom city scenario
 
 1. Open **Scenario setup**. Select **Standard**, **Morning**, **3 vans**, **180 scooters** and **Normal** traffic. Press **Apply changes**.
 2. Open **Operations**. The map and routes appear automatically.
@@ -57,7 +75,7 @@ See each stop, the action, the arrival time and the load after the stop.
 
 ## Map points: n0 to n29
 
-Each point on the map has an ID, from `n0` to `n29`. This is the point's name in the data, not the number of scooters.
+The built-in city has point IDs from `n0` to `n29`. Imported benchmark maps can have other IDs and sizes. Each ID is a point's name. It is not the number of scooters.
 
 - **Green points** are the 12 scooter zones. Vans pick up or drop off scooters there.
 - **White points** are road junctions. Vans can travel through them.
@@ -80,13 +98,13 @@ For example, `n0` is **North homes**, and `n13` is a road junction. Vans can sta
 | Est. finish / Planned distance    | Time and distance expected for the current plan.                       |
 | Zones balanced                    | Zones whose current stock equals their target.                         |
 
-**Reset simulation** restores the starting stock and clears progress. It keeps the current settings and road closures. To open every road, use **Reopen all roads**.
+**Reset simulation** restores the starting stock and clears progress. In a custom city it keeps the road closures. In a shared v2 case it also restarts the scheduled events. Roads already closed by a benchmark event cannot be reopened; **Reopen manual closures** only removes extra manual closures.
 
 **Export plan** downloads all van routes. The CSV button inside a van's route window downloads that van's route only. Scenario import and export are in **Scenario setup**.
 
 ## Benchmarks
 
-A benchmark is a set of test tasks. Our **two test sets** use different maps and rules.
+A benchmark is a set of test tasks. The shared v2 set and our built-in city tests are separate. Results from the older v1 ZIP are kept below as history.
 
 ### 1. Our city tests
 
@@ -115,48 +133,75 @@ npm run benchmark
 
 New results go to `reports/benchmarks/`. [Saved city results (CSV)](docs/benchmarks/city-results.csv) are also included here.
 
-### 2. The provided benchmarks.zip
+### 2. Shared benchmarks v2
 
-This is a separate set of **1,000 tasks**. It has easy, medium, hard and special cases. It is not an official test set from the teacher.
+This set has **1,000 weekday graph cases**. It uses directed roads, period travel times and closures at stated times. Loading is instant, each van starts empty and carries at most 10 scooters. There are 150–200 scooters and 2–5 vans. A return to a depot is not required.
 
-It uses straight-line distances, different van capacities and rules for collecting scooters with low batteries. It does not have city roads, traffic or road closures. A separate test tool follows the rules of this ZIP.
+Relay runs the same planner and simulation in the app and in the batch tool. It receives each closure when simulation time reaches that event. Future closures are not blocked in advance.
 
-| Result   | Cases | Meaning                                                                  |
-| -------- | ----: | ------------------------------------------------------------------------ |
-| Valid    | 1,000 | The routes follow the rules of the ZIP.                                  |
-| Complete |   386 | No zone has a shortage. All required low-battery scooters are collected. |
-| Partial  |   614 | The routes are valid, but some work is still left.                       |
+| Group         | Cases | Complete, valid and on time |
+| ------------- | ----: | --------------------------: |
+| Easy          |   331 |                         331 |
+| Medium        |   330 |                         330 |
+| Hard          |   330 |                         330 |
+| Control cases |     9 |                           9 |
+| Total         | 1,000 |                       1,000 |
 
-Complete and partial results are both part of the 1,000 valid results. **Partial is not a full pass.** Some inputs do not have enough scooters. Other partial cases may need a better plan.
+All 1,000 solutions were replayed by the supplied v2 evaluator. Every stop contains explicit `edge_ids`, including an empty list for a stop at the current node. The check also compares the app's distance and finish-time values with the evaluator. These results do not prove a global minimum.
 
-![Complete and partial results for easy, medium, hard and special external tasks](docs/images/external-benchmarks.png)
+Put the shared ZIP in the project folder and run:
 
-To run this set, put the provided `benchmarks.zip` in the project folder, then run:
+```sh
+npm run benchmark:v2 -- benchmarks_v2.zip
+npm run benchmark:v2:evaluate -- reports/benchmark-v2
+```
+
+The first command saves each input, solution and result in `reports/benchmark-v2/`. The second independently checks all exported paths. It uses a reviewed copy of the supplied evaluator, not code loaded from the ZIP.
+
+For an optional comparison with the supplied greedy baseline:
+
+```sh
+npm run benchmark:v2:evaluate -- reports/benchmark-v2 --baseline-archive benchmarks_v2.zip
+```
+
+The baseline's own paths are saved and checked in the same explicit mode. They are never used as Relay solutions. Greedy is a baseline, not a proven optimum.
+
+| Average over 1,000 cases   | Relay | Supplied greedy |
+| -------------------------- | ----: | --------------: |
+| Total distance (km)        | 31.62 |          101.24 |
+| Last van finish time (min) | 33.05 |           65.71 |
+
+Relay uses 68.77% less distance on average. Its distance is lower in 991 cases, equal in 8 and higher in 1. Its finish time is lower in 973, equal in 8 and higher in 19. Both methods complete all cases on time. [The case comparison (CSV)](docs/benchmarks/v2-comparison.csv) shows these differences.
+
+[Saved v2 results (CSV)](docs/benchmarks/v2-results.csv) and [summary (JSON)](docs/benchmarks/v2-summary.json) are included. The static replay checks route legality. The live app demo separately shows when Relay receives a closure and calculates a new plan.
+
+### 3. Older v1 ZIP results
+
+The old `benchmarks.zip` uses straight-line distances, different van limits and battery collection rules. It is not the current graph v2 test. Its saved result was **1,000 valid routes, 386 complete and 614 partial**. A partial result is not a full pass.
 
 ```sh
 npm run benchmark:zip -- benchmarks.zip
 ```
 
-New results go to `reports/imported/`. [Saved external results (CSV)](docs/benchmarks/external-results.csv) show all 1,000 tasks. You can read them without running the ZIP again.
-
-Run both test sets from the terminal.
+[Historical v1 results (CSV)](docs/benchmarks/external-results.csv) remain available. Do not report these numbers as v2 results or compare their distances directly with graph tests.
 
 ### Other checks
 
 | Command                      | What it checks                                                          |
 | ---------------------------- | ----------------------------------------------------------------------- |
+| `npm run test:browser:v2`    | Shared case import, scheduled closures, reset and benchmark export.     |
 | `npm test`                   | Planning, simulation, data checks and imports.                          |
 | `npm run audit:requirements` | All 864 built-in settings combinations, road events and shortest paths. |
 
-The 864-case check is wider than the six city benchmarks above. All 864 cases finish with the right scooter counts, but **13 finish late**. The app shows a warning. The search does not guarantee the best possible plan.
+The 864-case check is wider than the six city benchmarks above. All 864 cases finish with the right scooter counts, but **12 finish late**. The app shows a warning. The search does not guarantee the best possible plan.
 
-The saved results were checked on **2 December 2026**. See [verification notes](docs/verification.md) for browser tests and other limits. [Summary data](docs/benchmarks/summary.json) is included with the charts.
+The saved results were checked on **3 December 2026**. See [verification notes](docs/verification.md) for browser tests and other limits. [Summary data](docs/benchmarks/summary.json) is included with the charts.
 
 ## Code
 
 | Folder            | Contents                                    |
 | ----------------- | ------------------------------------------- |
-| `src/components/` | The two screens, map and controls.          |
+| `src/components/` | App screens, map and controls.              |
 | `src/engine/`     | Route planning, simulation and data checks. |
 | `tests/`          | Automated tests.                            |
 | `scripts/`        | Benchmark and browser test commands.        |

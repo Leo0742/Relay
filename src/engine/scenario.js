@@ -198,12 +198,12 @@ export function validateScenario(s, { initial = false } = {}) {
   if (
     !list(s.nodes, 2, 100) ||
     !list(s.edges, 1, 300) ||
-    !list(s.zones, 2, 50) ||
+    !list(s.zones, 2, 100) ||
     !list(s.vans, 2, 5)
   ) {
     return {
       valid: false,
-      errors: [...errors, "Use 2–100 nodes, 1–300 roads, 2–50 zones and 2–5 vans."],
+      errors: [...errors, "Use 2–100 nodes, 1–300 roads, 2–100 zones and 2–5 vans."],
     };
   }
   if (
@@ -247,7 +247,15 @@ export function validateScenario(s, { initial = false } = {}) {
         e.km <= 0 ||
         !Number.isFinite(e.minutes) ||
         e.minutes <= 0 ||
-        (e.traffic !== undefined && (!Number.isFinite(e.traffic) || e.traffic <= 0)),
+        (e.traffic !== undefined && (!Number.isFinite(e.traffic) || e.traffic <= 0)) ||
+        (e.directed !== undefined && typeof e.directed !== "boolean") ||
+        (e.travelMinutes !== undefined &&
+          (!e.travelMinutes ||
+            typeof e.travelMinutes !== "object" ||
+            Object.keys(SLOTS).some(
+              (slot) =>
+                !Number.isFinite(e.travelMinutes[slot]) || e.travelMinutes[slot] <= 0,
+            ))),
     )
   ) {
     errors.push(
@@ -295,7 +303,21 @@ export function validateScenario(s, { initial = false } = {}) {
   ) {
     errors.push("Execution offsets and deadlines must be finite, nonnegative numbers.");
   }
-  if (initial && s.vans.some((v) => v.load !== 0 || v.availableAt || v.pendingKm)) {
+  if (
+    s.vans.some((v) =>
+      ["retired", "needsParking"].some(
+        (key) => v[key] !== undefined && typeof v[key] !== "boolean",
+      ),
+    )
+  ) {
+    errors.push("Execution flags must be boolean values.");
+  }
+  if (
+    initial &&
+    s.vans.some(
+      (v) => v.load !== 0 || v.availableAt || v.pendingKm || v.retired || v.needsParking,
+    )
+  ) {
     errors.push(
       "Imported scenarios must start with empty vans and no execution offsets.",
     );
@@ -315,6 +337,47 @@ export function validateScenario(s, { initial = false } = {}) {
     errors.push("Blocked roads must reference existing road IDs.");
   }
   if (
+    ["serviceMinutesPerStop", "serviceMinutesPerScooter"].some(
+      (key) =>
+        s[key] !== undefined && (!Number.isFinite(s[key]) || s[key] < 0 || s[key] > 60),
+    )
+  ) {
+    errors.push("Handling times must be finite numbers from 0 to 60 minutes.");
+  }
+  if (
+    s.benchmark !== undefined &&
+    (!s.benchmark ||
+      typeof s.benchmark !== "object" ||
+      Array.isArray(s.benchmark) ||
+      s.benchmark.version !== 2 ||
+      !text(s.benchmark.id) ||
+      !s.benchmark.id ||
+      !s.benchmark.input ||
+      typeof s.benchmark.input !== "object" ||
+      s.benchmark.input.version !== 2 ||
+      s.benchmark.input.distance_model !== "weighted_graph" ||
+      s.benchmark.input.id !== s.benchmark.id)
+  ) {
+    errors.push("Benchmark details need a valid version 2 input and text case ID.");
+  }
+  if (
+    s.events !== undefined &&
+    (!Array.isArray(s.events) ||
+      s.events.length > 100 ||
+      s.events.some(
+        (event) =>
+          !event ||
+          !Number.isFinite(event.at_minute) ||
+          event.at_minute <= 0 ||
+          event.at_minute >= SLOTS[s.slot]?.deadline ||
+          !Array.isArray(event.edge_ids) ||
+          !event.edge_ids.length ||
+          event.edge_ids.some((id) => !es.has(id)),
+      ))
+  ) {
+    errors.push("Scheduled closures need a valid time and existing road IDs.");
+  }
+  if (
     s.zones.some((z) => z.type !== undefined && !text(z.type)) ||
     s.edges.some((e) => e.name !== undefined && !text(e.name)) ||
     (s.name !== undefined && !text(s.name)) ||
@@ -330,6 +393,12 @@ export function validateScenario(s, { initial = false } = {}) {
     );
   }
   return { valid: errors.length === 0, errors };
+}
+
+export function handlingTime(s, amount) {
+  return (
+    (s.serviceMinutesPerStop ?? 0.25) + (s.serviceMinutesPerScooter ?? 0.12) * amount
+  );
 }
 
 // Keep imported maps and stock when changing traffic or fleet size.

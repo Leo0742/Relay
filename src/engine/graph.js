@@ -1,5 +1,8 @@
 import { SLOTS } from "./scenario.js";
 export function edgeTime(edge, slot, traffic = "normal") {
+  if (edge.travelMinutes) {
+    return edge.travelMinutes[slot];
+  }
   const period =
     edge.traffic ??
     (edge.arterial
@@ -26,7 +29,9 @@ export function graphIndex(s) {
       e.km / (Math.hypot(a.x - b.x, a.y - b.y) || 1),
     );
     adjacent.get(e.a).push({ to: e.b, edge: e, minutes });
-    adjacent.get(e.b).push({ to: e.a, edge: e, minutes });
+    if (!e.directed) {
+      adjacent.get(e.b).push({ to: e.a, edge: e, minutes });
+    }
   }
   return {
     nodes,

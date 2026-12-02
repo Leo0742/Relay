@@ -1,9 +1,10 @@
 import { unzipSync } from "fflate";
 import { validateScenario } from "./scenario.js";
 import { validatePortableCase } from "./portable-benchmark.js";
+import { isBenchmarkV2, importBenchmarkV2 } from "./benchmark-v2.js";
 const MAX_ZIP = 25 * 1024 * 1024;
 const MAX_JSON = 1024 * 1024;
-const MAX_TOTAL = 32 * 1024 * 1024;
+const MAX_TOTAL = 128 * 1024 * 1024;
 const MAX_CASES = 2000;
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const cleanPath = (name) => {
@@ -25,6 +26,17 @@ const json = (bytes, name) => {
   }
 };
 function entry(input, name, index = 0) {
+  if (isBenchmarkV2(input)) {
+    return {
+      id: input.id,
+      label: input.id,
+      format: "graph-v2",
+      input,
+      scenario: importBenchmarkV2(input),
+      difficulty: input.difficulty ?? "custom",
+      slot: input.period,
+    };
+  }
   if (input?.distance_model === "euclidean_km" || input?.stations || input?.trucks) {
     const check = validatePortableCase(input);
     if (!check.valid) {
@@ -125,7 +137,7 @@ export async function parseBenchmarkArchive(buffer) {
     const manifest = json(files[path], path);
     const prefix = path.slice(0, path.lastIndexOf("/") + 1);
     if (
-      manifest.version !== 1 ||
+      ![1, 2].includes(manifest.version) ||
       !Array.isArray(manifest.cases) ||
       manifest.cases.length < 1 ||
       manifest.cases.length > MAX_CASES

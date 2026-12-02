@@ -1,33 +1,43 @@
 # How the planner works
 
-## City and demand
+## Maps and demand
 
-The city is an undirected graph with 30 points and 46 roads. Twelve points are scooter zones; the other points are junctions. Each road has a length and a travel time.
+The built-in city has 30 points, 46 roads and 12 scooter zones. Its roads can be used in both directions. Morning, daytime, evening and night have different targets and traffic factors.
 
-Morning, daytime, evening and night have different target stocks and traffic multipliers. Traffic stays fixed during one run. Customer trips and charging are not simulated.
+Shared benchmark v2 inputs keep their own directed roads, road IDs, period travel times, stations, empty vans and deadlines. The app supports up to 100 nodes and zones, including the 52-station hard cases. Coordinates only place points on the screen; road lengths come from the input.
 
 ## A* paths
 
-`graph.js` finds a path between two points. Closed roads are skipped. A path can be chosen by distance, time or a weighted combination of both.
+`graph.js` finds paths through open roads. Each directed road can only be used in its stated direction. A path can be chosen by distance, time or a mix of both.
 
-The heuristic uses straight-line distance multiplied by a lower bound on edge cost. It never overestimates the remaining cost. A* is exact for the selected edge cost, which does not mean the whole fleet plan is globally optimal.
+The heuristic uses a lower bound on road cost. It does not overestimate the remaining cost. A* finds the best path for that cost. This does not prove that the full fleet plan is globally optimal.
 
 ## Pickup and delivery plans
 
-`planner.js` starts with a greedy plan. It chooses a legal pickup or delivery, records the path and updates the reserved inventory and van load. Each van carries at most ten scooters. Deliveries go only to zones with a shortage.
+`planner.js` starts with a greedy plan. It reserves stock and gives each van legal pickups and deliveries. Loads stay between zero and ten.
 
-Simulated annealing changes zone priorities, van preferences and path costs. Early in the search it can accept a worse candidate; this becomes less likely as the temperature falls. The best candidate is kept separately.
+Simulated annealing changes zone priorities, van preferences and path costs. Early in the search it may accept a worse candidate. Later, this happens less often. The best plan is kept separately.
 
-The app runs three searches of 650 iterations: mixed distance/time paths, fastest paths, and fastest paths with small pickups combined when capacity remains. Plans are compared by unresolved inventory, lateness, distance and finally completion time. A fixed random seed makes runs repeatable.
+The app uses three searches of 650 iterations with seed 14. It first resolves demand, then reduces lateness, then distance, then finish time. One search combines small pickups when there is spare capacity.
 
-## Simulation and closures
+If a built-in city plan is still late, one extra search tries filling a van before deliveries and compares stops by travel time. The old plan is kept unless the new one is better. Shared v2 cases use the original three searches.
 
-`simulation.js` moves vans along their planned edges and applies each pickup or delivery. Handling takes 0.25 minutes plus 0.12 minutes per scooter.
+## Simulation and road closures
 
-When a road closes, the planner takes a snapshot of the current stock, loads and positions. A van already on an edge finishes that edge before following the new route. Completed work, elapsed time and travelled distance are kept.
+The built-in city uses 0.25 minutes per stop plus 0.12 minutes per scooter. Shared v2 inputs use instant loading and unloading, as required by their rules.
 
-Makespan is the latest van finish time. Total distance is the sum of the distances travelled by all vans.
+For v2, playback stops exactly at the next scheduled closure. The closed road IDs are applied before any new entry at that time. The planner receives the actual stock, loads, positions and time left. The browser uses its worker to calculate a new plan, then resumes. Future closures are not blocked in advance.
 
-## Validation
+A van already on a road finishes that road before changing direction. Completed work and distance are kept. If a van has no more deliveries after reassignment, it finishes at a parking zone without moving extra scooters.
 
-`validatePlan` replays the plan independently. It checks roads, travel times, quantities, capacity, inventory and totals. Tests also compare A* against Floyd–Warshall and replay the simulation after road events.
+In shared v2 cases, a van that has finished stays parked. The shared solution format has no waiting action, so a finished van is not started again later. This keeps the live run and the exported route times consistent.
+
+Manual road changes also use the actual state. A road closed by the benchmark cannot be reopened during that benchmark run. Reset starts the shared case and its events again.
+
+## Results and checks
+
+Finish time is the latest van finish time. Total distance is the sum for all vans. Shared solution exports record the actual roads and stops across all replans, with `edge_ids` on every leg. A stop at the same node has an empty list.
+
+The batch runner calls the same engine as the app. A separate copy of the supplied v2 evaluator replays all exported paths and checks stock, capacity, road directions, closure entry times, completeness and deadlines. Its source checksum is recorded by the check script. It does not repair our submitted paths.
+
+The supplied greedy baseline is a separate method. Its own routes can be replayed, given explicit road lists and checked again for a fair comparison. Baseline routes are never used as Relay solutions.

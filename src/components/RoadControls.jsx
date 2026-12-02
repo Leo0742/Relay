@@ -14,6 +14,7 @@ export default function RoadControls({
   panelRefs,
   actionRefs,
   pickerRefs,
+  protectedRoads = [],
 }) {
   return (
     <div className="road-controls">
@@ -24,6 +25,7 @@ export default function RoadControls({
           (edge) => scenario.blocked.includes(edge.id) === reopening,
         );
         const selected = roads.find((edge) => edge.id === selections[action]);
+        const protectedSelection = reopening && protectedRoads.includes(selected?.id);
         const picking = selecting === action;
         const pickLabel = reopening
           ? "Choose a closed road on the map"
@@ -63,6 +65,9 @@ export default function RoadControls({
             {selected && (
               <p className="road-endpoints">{roadEndpoints(selected, scenario)}</p>
             )}
+            {protectedSelection && (
+              <p className="road-endpoints">This road is closed by the benchmark.</p>
+            )}
             {!roads.length && (
               <p className="road-empty">
                 {reopening ? "No closed roads" : "All roads are closed"}
@@ -88,7 +93,7 @@ export default function RoadControls({
                 }}
                 className={`road-commit ${reopening ? "reopen" : "close-road"}`}
                 icon={reopening ? UnlockKeyhole : Ban}
-                disabled={busy || !selected}
+                disabled={busy || !selected || protectedSelection}
                 onClick={() => onCommit(action, selected.id)}
               >
                 {title}
@@ -98,10 +103,12 @@ export default function RoadControls({
               <Button
                 className="reopen-all"
                 icon={UnlockKeyhole}
-                disabled={busy || !roads.length}
+                disabled={
+                  busy || !roads.some((edge) => !protectedRoads.includes(edge.id))
+                }
                 onClick={onReopenAll}
               >
-                Reopen all roads
+                {scenario.benchmark ? "Reopen manual closures" : "Reopen all roads"}
               </Button>
             )}
           </section>

@@ -2,6 +2,36 @@ import { MapPin, Clock3, Truck, Layers, Route } from "lucide-react";
 import { SLOTS } from "../engine/scenario.js";
 
 export default function ScenarioControls({ scenario: s, onChange, disabled = false }) {
+  if (s.benchmark?.version === 2) {
+    return (
+      <div className="benchmark-summary">
+        <div>
+          <strong>{s.benchmark.id}</strong>
+          <span>
+            Benchmark v2 · {s.nodes.length} junctions · {s.edges.length} one-way roads ·{" "}
+            {s.vans.length} vans
+          </span>
+          <p>Case settings are fixed. Choose a preset to edit a custom scenario.</p>
+        </div>
+        <label>
+          Custom preset
+          <select
+            aria-label="Custom preset"
+            value="benchmark"
+            disabled={disabled}
+            onChange={(event) => onChange({ difficulty: event.target.value })}
+          >
+            <option value="benchmark" disabled>
+              Choose a preset
+            </option>
+            <option value="easy">Easy</option>
+            <option value="medium">Standard</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+      </div>
+    );
+  }
   return (
     <div className="scenario-bar">
       <label className="scenario-control">

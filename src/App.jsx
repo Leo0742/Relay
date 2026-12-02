@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { MapPin, Truck, Download, Menu } from "lucide-react";
+import { MapPin, Truck, Download, Menu, FlaskConical } from "lucide-react";
 import useDispatch from "./useDispatch.js";
 import Operations from "./components/Operations.jsx";
 import Fleet from "./components/Fleet.jsx";
+import Benchmarks from "./components/Benchmarks.jsx";
 import Notice from "./components/Notice.jsx";
 import { Button, Modal } from "./components/ui.jsx";
 import { download, planExport, csvExport } from "./engine/export.js";
+import { benchmarkSolution } from "./engine/benchmark-v2.js";
 const pages = [
   {
     id: "operations",
@@ -17,6 +19,7 @@ const pages = [
     label: "Scenario setup",
     icon: Truck,
   },
+  { id: "benchmarks", label: "Benchmarks", icon: FlaskConical },
 ];
 export default function App() {
   const dispatch = useDispatch();
@@ -121,6 +124,16 @@ export default function App() {
         )}
         {page === "operations" ? (
           <Operations d={dispatch} onOpenSetup={() => navigate("fleet")} />
+        ) : page === "benchmarks" ? (
+          <Benchmarks
+            busy={dispatch.busy}
+            onOpen={(input) => {
+              if (dispatch.load(input)) {
+                dispatch.setSpeed(input.id === "edge_closure_detour" ? 6 : 60);
+                navigate("operations");
+              }
+            }}
+          />
         ) : (
           <Fleet d={dispatch} />
         )}
@@ -128,6 +141,26 @@ export default function App() {
       {exporting && dispatch.plan && (
         <Modal title="Export dispatch plan" onClose={() => setExporting(false)}>
           <div className="export-options">
+            {dispatch.scenario.benchmark?.version === 2 && (
+              <button
+                disabled={dispatch.sim?.status !== "completed"}
+                onClick={() => {
+                  download(
+                    `${dispatch.scenario.benchmark.id.replace(/[^a-zA-Z0-9_-]/g, "_")}-solution.json`,
+                    JSON.stringify(benchmarkSolution(dispatch.sim), null, 2),
+                  );
+                  setExporting(false);
+                }}
+              >
+                <strong>Benchmark solution · JSON</strong>
+                <span>
+                  {dispatch.sim?.status === "completed"
+                    ? "Completed routes for this case."
+                    : "Finish the simulation to download the solution."}
+                </span>
+                <Download size={20} />
+              </button>
+            )}
             <button
               onClick={() => {
                 download(

@@ -15,6 +15,7 @@ export default function CityMap({
   selectedRoad,
   disabled = false,
   onCancelRoad,
+  protectedRoads = [],
 }) {
   const [zoom, setZoom] = useState(1);
   const [viewport, setViewport] = useState({ width: 1000, height: 700 });
@@ -65,7 +66,7 @@ export default function CityMap({
         <svg
           viewBox={`${500 - 500 / zoom} ${viewHeight / 2 - viewHeight / 2 / zoom} ${1000 / zoom} ${viewHeight / zoom}`}
           role="group"
-          aria-label="Interactive Riverton city graph. Select a zone for inventory details, a van for its route, or a road to select it before closing or reopening it."
+          aria-label={`Interactive city map. ${scenario.edges.some((edge) => edge.directed) ? "Arrows show the allowed direction on one-way roads. " : ""}Select a zone for inventory details, a van for its route, or a road to select it before closing or reopening it.`}
         >
           <defs>
             <pattern
@@ -91,22 +92,29 @@ export default function CityMap({
           </defs>
           <g transform={`scale(1 ${viewHeight / 700})`}>
             <rect width="1000" height="700" fill="url(#blocks)" />
-            <path
-              d="M390 -30C420 80 505 80 490 190S475 290 510 360S540 440 480 530S510 670 590 740"
-              fill="none"
-              stroke="#b5e0ef"
-              strokeWidth="65"
-            />
-            <path d="M-30 360Q70 300 120 355T190 490L135 570L-20 530Z" fill="#cee6d4" />
-            <path d="M760 390L900 400L955 510L845 555L760 490Z" fill="#cde4d2" />
-            <path d="M610 30L715 25L730 125L650 170L600 110Z" fill="#d4e7d5" />
-            <g opacity=".6" fill="#719b7b">
-              <circle cx="65" cy="403" r="10" />
-              <circle cx="110" cy="470" r="12" />
-              <circle cx="810" cy="455" r="11" />
-              <circle cx="873" cy="470" r="13" />
-              <circle cx="670" cy="90" r="12" />
-            </g>
+            {!scenario.benchmark && (
+              <g>
+                <path
+                  d="M390 -30C420 80 505 80 490 190S475 290 510 360S540 440 480 530S510 670 590 740"
+                  fill="none"
+                  stroke="#b5e0ef"
+                  strokeWidth="65"
+                />
+                <path
+                  d="M-30 360Q70 300 120 355T190 490L135 570L-20 530Z"
+                  fill="#cee6d4"
+                />
+                <path d="M760 390L900 400L955 510L845 555L760 490Z" fill="#cde4d2" />
+                <path d="M610 30L715 25L730 125L650 170L600 110Z" fill="#d4e7d5" />
+                <g opacity=".6" fill="#719b7b">
+                  <circle cx="65" cy="403" r="10" />
+                  <circle cx="110" cy="470" r="12" />
+                  <circle cx="810" cy="455" r="11" />
+                  <circle cx="873" cy="470" r="13" />
+                  <circle cx="670" cy="90" r="12" />
+                </g>
+              </g>
+            )}
           </g>
           {scenario.edges.map((e) => {
             const a = nodes.get(e.a);
@@ -143,29 +151,31 @@ export default function CityMap({
               </g>
             );
           })}
-          <g
-            transform={`scale(1 ${viewHeight / 700})`}
-            fill="#81969e"
-            fontSize="13"
-            fontWeight="600"
-            letterSpacing="2"
-          >
-            <text x="170" y="165">
-              NORTH QUARTER
-            </text>
-            <text x="645" y="312">
-              CITY CENTRE
-            </text>
-            <text x="180" y="570">
-              SOUTH BANK
-            </text>
-            <text x="790" y="580">
-              ARTS DISTRICT
-            </text>
-            <text x="490" y="320" fill="#68a6c0" transform="rotate(74 490 320)">
-              RIVER AVON
-            </text>
-          </g>
+          {!scenario.benchmark && (
+            <g
+              transform={`scale(1 ${viewHeight / 700})`}
+              fill="#81969e"
+              fontSize="13"
+              fontWeight="600"
+              letterSpacing="2"
+            >
+              <text x="170" y="165">
+                NORTH QUARTER
+              </text>
+              <text x="645" y="312">
+                CITY CENTRE
+              </text>
+              <text x="180" y="570">
+                SOUTH BANK
+              </text>
+              <text x="790" y="580">
+                ARTS DISTRICT
+              </text>
+              <text x="490" y="320" fill="#68a6c0" transform="rotate(74 490 320)">
+                RIVER AVON
+              </text>
+            </g>
+          )}
           {routeLines.map((r, i) => (
             <polyline
               key={r.id}
@@ -186,9 +196,24 @@ export default function CityMap({
             const b = nodes.get(e.b);
             const blocked = closed.has(e.id);
             const unavailable =
-              disabled || (roadMode && blocked !== (roadMode === "reopen"));
+              disabled ||
+              (roadMode && blocked !== (roadMode === "reopen")) ||
+              (roadMode === "reopen" && protectedRoads.includes(e.id));
             return (
               <g key={e.id} className="road-segment">
+                {e.directed && (
+                  <path
+                    className="road-direction"
+                    d="M-6-4L0 0L-6 4"
+                    transform={`translate(${a.x + (b.x - a.x) * 0.62},${a.y + (b.y - a.y) * 0.62}) rotate(${(Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI}) scale(${1 / pixelsPerUnit})`}
+                    fill="none"
+                    stroke={blocked ? "#b9615b" : "#4a777f"}
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    pointerEvents="none"
+                  />
+                )}
                 <line
                   className="road-hover"
                   x1={a.x}
@@ -274,6 +299,32 @@ export default function CityMap({
               </g>
             );
           })}
+          {scenario.benchmark &&
+            scenario.nodes
+              .filter((node) => !scenario.zones.some((zone) => zone.node === node.id))
+              .map((node) => (
+                <g key={node.id} pointerEvents="none">
+                  <circle
+                    cx={node.x}
+                    cy={node.y}
+                    r={4 / pixelsPerUnit}
+                    fill="#718e98"
+                    stroke="white"
+                    strokeWidth={1.5 / pixelsPerUnit}
+                  />
+                  <text
+                    x={node.x + 8 / pixelsPerUnit}
+                    y={node.y - 8 / pixelsPerUnit}
+                    fontSize={11 / pixelsPerUnit}
+                    fill="#435e69"
+                    paintOrder="stroke"
+                    stroke="white"
+                    strokeWidth={3 / pixelsPerUnit}
+                  >
+                    {node.id}
+                  </text>
+                </g>
+              ))}
           {scenario.zones.map((z, i) => {
             const n = nodes.get(z.node);
             const stock = sim?.inventory[i] ?? z.stock;
@@ -316,14 +367,20 @@ export default function CityMap({
               6 / pixelsPerUnit,
               Math.min(
                 1000 - labelWidth - 6 / pixelsPerUnit,
-                compact
+                compact || scenario.benchmark
                   ? n.x - labelWidth / 2
                   : n.x > 830
                     ? n.x - labelWidth - 15
                     : n.x + 15,
               ),
             );
-            const labelY = n.y - (compact ? 27 : 40) / pixelsPerUnit;
+            const labelY = Math.max(
+              6 / pixelsPerUnit,
+              Math.min(
+                700 - labelHeight - 6 / pixelsPerUnit,
+                n.y - (compact ? 27 : 40) / pixelsPerUnit,
+              ),
+            );
             return (
               <g
                 key={z.id}
